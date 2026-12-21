@@ -69,6 +69,9 @@ extension Check {
             let layout = StageLayout.scene(mode)
             that(layout.size.height <= 220 && layout.sprite.maxY == 192, "场景与栈桥对齐")
             that(layout.keys.intersection(layout.rewards).isEmpty, "主面板气泡独立")
+            let compact = StageLayout.scene(mode, compact: true)
+            that(compact.size.height <= 192 && compact.sprite.maxY == 164, "自定义横排上方的场景仍与栈桥对齐")
+            that(compact.keys.intersection(compact.rewards).isEmpty, "工坊紧凑场景中按键和收益分离")
             for age in stride(from: 0.0, to: 0.86, by: 0.01) {
                 let sample = PetFeedback(hits: [], tokens: 9, combo: 99999, age: age)
                 let r = layout.rewards

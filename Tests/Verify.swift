@@ -410,6 +410,32 @@ struct Verification {
         }
         Check.that(model.skin?.id == pack.id, "菜单按 ID 切换同名造型")
         try model.removePet(twin)
+        // Only the public demo sheet is used to populate the workshop preview.
+        let names = ["麻薯", "团子", "布丁", "豆花", "奶糖", "汤圆", "芋圆", "年糕", "栗子"]
+        let additions = try names.enumerated().map { index, name in
+            var fields = manifest
+            fields["id"] = UUID().uuidString
+            fields["name"] = name
+            var states = pack.states
+            let face = [2, 3, 4, 5, 7, 9, 11, 12, 14][index]
+            states["idle"] = [face, face, face, 1]
+            fields["states"] = states
+            return try PetPack.decode(JSONSerialization.data(withJSONObject: fields))
+        }
+        try model.importPets(additions) { _ in false }
+        c.menuNeedsUpdate(menu)
+        let characters = menu.item(withTitle: "切换角色")!.submenu!
+        let all = characters.items.filter { !$0.isSeparatorItem }
+        Check.that(all.count == 14 && all.prefix(4).map(\.title) == Pet.allCases.map(\.rawValue), "保留四个内置角色和十个自定义角色")
+        model.opt.pet = model.library.pets.first!.key
+        try capture(win.contentView!, "20-自定义横排")
+        try Check.exerciseShelf(in: win, model: model)
+        model.opt.bubbles = .stacked
+        characters.performActionForItem(at: characters.numberOfItems - 1)
+        try capture(win.contentView!, "21-自定义末页")
+        Check.that(model.skin?.id == model.library.pets.last?.id && pet.isVisible, "从菜单切换到第十个造型")
+        for custom in additions { try model.removePet(custom) }
+        model.opt.pet = pack.key
         try model.removePet(pack)
         Check.that(model.skin == nil && model.pet == .robot && pet.isVisible, "移除桌宠包后悬浮窗正常")
         model.opt.bubbles = .stacked

@@ -4,6 +4,45 @@ extension Check {
     static let example = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
         .appendingPathComponent("Examples/Mochi.megpet")
 
+    // Exercise only the preview window. No global clicks or accessibility permission.
+    static func exerciseShelf(in window: NSWindow, model: Model) throws {
+        func horizontalScroll(in view: NSView) -> NSScrollView? {
+            if let scroll = view as? NSScrollView,
+                let document = scroll.documentView, document.bounds.width > scroll.contentSize.width
+            {
+                return scroll
+            }
+            return view.subviews.lazy.compactMap { horizontalScroll(in: $0) }.first
+        }
+        guard let root = window.contentView, let scroll = horizontalScroll(in: root),
+            let document = scroll.documentView
+        else { throw PetFileError("工坊缺少可横向滑动的桌宠列表") }
+        let width = scroll.bounds.width
+        func click(_ x: CGFloat) throws {
+            let point = scroll.convert(NSPoint(x: x, y: scroll.bounds.midY), to: nil)
+            for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                guard
+                    let event = NSEvent.mouseEvent(
+                        with: type, location: point, modifierFlags: [],
+                        timestamp: ProcessInfo.processInfo.systemUptime,
+                        windowNumber: window.windowNumber, context: nil, eventNumber: 1, clickCount: 1, pressure: 1)
+                else { throw PetFileError("无法创建工坊点击测试事件") }
+                window.sendEvent(event)
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.35))
+        }
+        let first = model.library.pets.first?.id
+        let last = model.library.pets.last?.id
+        try click(width + 19)
+        that(abs(scroll.contentView.bounds.maxX - document.bounds.maxX) < 1 && model.skin?.id == first, "向右翻页不切换桌宠")
+        try click(width * 0.88)
+        that(model.skin?.id == last, "点击最右侧卡片切换到第十款")
+        try click(-19)
+        that(abs(scroll.contentView.bounds.minX) < 1 && model.skin?.id == last, "向左翻页不切换桌宠")
+        try click(width * 0.08)
+        that(model.skin?.id == first, "点击首张卡片切换回第一款")
+    }
+
     static func petPacks() throws {
         let fm = FileManager.default
         let base = fm.temporaryDirectory.appendingPathComponent("MeGPT-Pets-" + UUID().uuidString)
@@ -148,5 +187,49 @@ extension Check {
         let bad = Model(ledger: try Ledger(path: ":memory:"), defaults: nil, petFolder: invalid)
         rejects("写入失败不切换角色") { try bad.installPet(sample) }
         that(bad.library.pets.isEmpty && bad.skin == nil, "导入失败状态一致")
+
+        let shelf = try start()
+        let collection = try (0..<10).map { _ in try changed(["id": UUID().uuidString]) }
+        let extra = try changed(["id": UUID().uuidString])
+        let revised = try changed(["id": collection[0].id.uuidString, "name": "豆沙"])
+        that(Pet.allCases.count == 4 && PetLibrary.limit == 10, "四个内置角色不占十个自定义名额")
+        try shelf.importPets(Array(collection.prefix(9))) { _ in false }
+        that(shelf.library.pets.count == 9 && shelf.skin?.id == collection[8].id, "批量导入后选中最后一款")
+        rejects("同一批次拒绝重复 ID") {
+            try shelf.importPets([collection[0], revised]) { _ in true }
+        }
+        rejects("批量超额在写入前拒绝") {
+            try shelf.importPets([collection[9], extra]) { _ in true }
+        }
+        try shelf.importPets([collection[9], revised]) { _ in false }
+        let cancelled = try start()
+        that(cancelled.library.pets.count == 9 && cancelled.skin?.id == collection[8].id, "取消替换保留原有选择和名额")
+        try shelf.importPets([collection[9]]) { _ in false }
+        that(shelf.library.isFull && shelf.library.pets.count == 10, "允许第十个同名桌宠")
+        rejects("存储层拒绝第十一个不同 ID") { try shelf.installPet(extra) }
+        that(
+            shelf.skin?.id == collection[9].id
+                && !fm.fileExists(atPath: folder.appendingPathComponent(extra.id.uuidString + ".megpet").path),
+            "超额不写盘也不切换")
+        try shelf.importPets([collection[2]]) { _ in false }
+        that(shelf.skin?.id == collection[2].id, "满额同包只切换")
+        try shelf.importPets([revised]) { $0.id == collection[0].id }
+        let full = try start()
+        that(full.skin?.name == "豆沙" && full.library.pets.count == 10, "满额可更新并恢复选中项")
+        try full.removePet(collection[3])
+        that(full.library.pets.count == 9 && full.skin?.id == revised.id, "移除其他造型释放一个名额")
+        try full.importPets([extra]) { _ in false }
+        let refilled = try start()
+        that(refilled.library.pets.count == 10 && refilled.skin?.id == extra.id, "释放后重新导入并重启")
+        let surplus = folder.appendingPathComponent(collection[3].id.uuidString + ".megpet")
+        try collection[3].data.write(to: surplus)
+        let selected = (collection + [extra]).map(\.key).max()!
+        refilled.opt.pet = selected
+        let legacy = try start()
+        that(legacy.skin?.key == selected, "旧版超额时保留选中的造型")
+        let files = try fm.contentsOfDirectory(atPath: folder.path).filter { $0.hasSuffix(".megpet") }
+        that(legacy.library.pets.count == 10 && files.count == 11, "旧版超额文件保留在磁盘")
+        try legacy.removePet(legacy.library.pets[0])
+        that(legacy.library.pets.count == 10, "移除后恢复旧版未显示造型")
     }
 }

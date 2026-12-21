@@ -26,9 +26,9 @@ struct StageLayout {
             scale: CGFloat((SizeChoice(rawValue: o.size) ?? .medium).scale), mode: o.bubbles ?? .split,
             showRewards: o.floats)
     }
-    static func scene(_ mode: BubbleLayout) -> StageLayout {
-        // Both layouts put the keyboard on the same pier at y = 192 pt.
-        StageLayout(scale: mode == .split ? 3 : 2.5, mode: mode)
+    static func scene(_ mode: BubbleLayout, compact: Bool = false) -> StageLayout {
+        // Keep the keyboard on the pier in both bubble layouts.
+        StageLayout(scale: (mode == .split ? 3 : 2.5) - (compact ? 0.5 : 0), mode: mode)
     }
 }
 

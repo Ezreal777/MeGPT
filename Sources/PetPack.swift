@@ -193,16 +193,34 @@ enum PetPack {
 
 // Received file names never become paths. Only a validated UUID determines the local copy.
 struct PetLibrary {
+    static let limit = 10
     let folder: URL?
     private(set) var pets: [PetSkin] = []
+    private var pendingFiles: ArraySlice<URL> = []
+    var isFull: Bool { pets.count >= Self.limit }
 
-    init(folder: URL?) {
+    init(folder: URL?, selectedKey: String? = nil) {
         self.folder = folder
         guard let folder,
             let urls = try? FileManager.default.contentsOfDirectory(
                 at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
         else { return }
-        for file in urls where file.pathExtension == "megpet" {
+        // Load the active pack first if upgrading from an uncapped library.
+        var files = urls.filter { $0.pathExtension == "megpet" }.sorted { $0.lastPathComponent < $1.lastPathComponent }
+        if files.count > Self.limit, let selectedKey,
+            let index = files.firstIndex(where: {
+                "custom." + $0.deletingPathExtension().lastPathComponent == selectedKey
+            })
+        {
+            let selected = files.remove(at: index)
+            files.insert(selected, at: 0)
+        }
+        pendingFiles = files[...]
+        fillAvailableSlots()
+    }
+
+    private mutating func fillAvailableSlots() {
+        while !isFull, let file = pendingFiles.popFirst() {
             guard let pet = try? PetPack.read(file),
                 file.lastPathComponent == Self.filename(pet.id)
             else { continue }
@@ -218,7 +236,18 @@ struct PetLibrary {
             return order == .orderedSame ? $0.key < $1.key : order == .orderedAscending
         }
     }
+    func validateImport(_ incoming: [PetSkin]) throws {
+        let ids = Set(incoming.map(\.id))
+        guard ids.count == incoming.count else {
+            throw PetFileError("所选文件包含同一桌宠的多个版本，请为每个造型选择一个文件。")
+        }
+        guard ids.union(pets.map(\.id)).count <= Self.limit else {
+            throw PetFileError("最多可添加 \(Self.limit) 个自定义桌宠，当前还可添加 \(Self.limit - pets.count) 个。请减少选择或先移除已有造型。")
+        }
+    }
+
     mutating func install(_ pet: PetSkin) throws {
+        try validateImport([pet])
         if let folder {
             try FileManager.default.createDirectory(
                 at: folder, withIntermediateDirectories: true,
@@ -241,5 +270,6 @@ struct PetLibrary {
             }
         }
         pets.removeAll { $0.id == id }
+        if !pendingFiles.isEmpty { fillAvailableSlots() }
     }
 }

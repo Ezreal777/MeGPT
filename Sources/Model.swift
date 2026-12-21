@@ -86,8 +86,19 @@ final class Model: ObservableObject {
     var pet: Pet { Pet(rawValue: opt.pet) ?? skin?.theme.base ?? .robot }
     var petName: String { skin?.name ?? pet.rawValue }
     func installPet(_ pet: PetSkin) throws {
-        try library.install(pet)
-        opt.pet = pet.key
+        try importPets([pet]) { _ in true }
+    }
+    func importPets(_ incoming: [PetSkin], confirmReplacement: (PetSkin) -> Bool) throws {
+        try library.validateImport(incoming)
+        // Ask about every replacement before writing any part of a selection.
+        let changes = incoming.filter { pet in
+            !library.pets.contains { $0.id == pet.id && $0.data == pet.data }
+        }
+        for pet in changes {
+            if let old = library.pets.first(where: { $0.id == pet.id }), !confirmReplacement(old) { return }
+        }
+        for pet in changes { try library.install(pet) }
+        if let selected = incoming.last { opt.pet = selected.key }
     }
     func removePet(_ pet: PetSkin) throws {
         try library.remove(pet.id)
@@ -115,16 +126,13 @@ final class Model: ObservableObject {
     var login: Bool { !demo && SMAppService.mainApp.status == .enabled }
     init(ledger: Ledger, demo: Bool = false, defaults: UserDefaults? = .standard, petFolder: URL? = nil) {
         self.ledger = ledger
-        library = PetLibrary(folder: demo ? nil : petFolder)
         self.demo = demo
         self.defaults = demo ? nil : defaults
-        if !demo, let data = defaults?.data(forKey: "options.v1"),
-            let state = try? JSONDecoder().decode(Options.self, from: data)
-        {
-            opt = state
-        } else {
-            opt = Options()
-        }
+        let saved =
+            self.defaults?.data(forKey: "options.v1").flatMap { try? JSONDecoder().decode(Options.self, from: $0) }
+            ?? Options()
+        opt = saved
+        library = PetLibrary(folder: demo ? nil : petFolder, selectedKey: saved.pet)
         if demo {
             allowed = true
             collecting = true

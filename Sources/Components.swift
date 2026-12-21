@@ -142,13 +142,14 @@ struct SceneCard: View {
     var forced: Mood? = nil
     var workshop = false
     var sample = false
+    private var compact: Bool { workshop && !model.library.pets.isEmpty }
     var body: some View {
         GeometryReader { g in
             let w = g.size.width
             let h = g.size.height
             ZStack(alignment: .topLeading) {
                 pixel(Landscape.night).frame(width: w, height: h)
-                let stage = StageLayout.scene(model.opt.bubbles ?? .split)
+                let stage = StageLayout.scene(model.opt.bubbles ?? .split, compact: compact)
                 LivePet(model: model, forced: forced, sample: sample, layout: stage).position(
                     x: round(w * 0.774), y: stage.size.height / 2 + 5)
                 HStack(spacing: 6) {
@@ -158,7 +159,7 @@ struct SceneCard: View {
                 }.padding(.horizontal, 11).frame(height: 23).background(Color.night.opacity(0.86), in: Capsule())
                     .position(x: w - 57, y: 22)
                 if workshop {
-                    workshopInfo.padding(.leading, 26).frame(height: h).offset(y: -13)
+                    workshopInfo.padding(.leading, 26).frame(height: h).offset(y: compact ? -17 : -13)
                 } else {
                     heroInfo.padding(.leading, 26).frame(height: h)
                 }
@@ -194,7 +195,7 @@ struct SceneCard: View {
         }.frame(width: 320, alignment: .leading)
     }
     private var workshopInfo: some View {
-        VStack(alignment: .leading, spacing: 11) {
+        VStack(alignment: .leading, spacing: compact ? 7 : 11) {
             Text("桌宠工坊").textStyle(14, .iris, .bold)
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(model.petName).textStyle(34, .paper, .heavy)
