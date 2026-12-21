@@ -10,8 +10,18 @@
     <key>CFBundleLocalizations</key><array><string>zh_CN</string></array>
     <key>CFBundleIconFile</key><string>MeGPT</string>
     <key>CFBundlePackageType</key><string>APPL</string>
-    <key>CFBundleShortVersionString</key><string>1.3.0</string>
-    <key>CFBundleVersion</key><string>4</string>
+    <key>CFBundleShortVersionString</key><string>1.4.1</string>
+    <key>CFBundleVersion</key><string>6</string>
+    <key>UTExportedTypeDeclarations</key>
+    <array>
+        <dict>
+            <key>UTTypeIdentifier</key><string>local.megpt.pixel.pet</string>
+            <key>UTTypeDescription</key><string>MeGPT 桌宠包</string>
+            <key>UTTypeConformsTo</key><array><string>public.json</string></array>
+            <key>UTTypeTagSpecification</key>
+            <dict><key>public.filename-extension</key><array><string>megpet</string></array></dict>
+        </dict>
+    </array>
     <key>LSMinimumSystemVersion</key><string>14.0</string>
     <key>LSMultipleInstancesProhibited</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>

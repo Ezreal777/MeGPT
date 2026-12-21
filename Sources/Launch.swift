@@ -7,7 +7,10 @@ import AppKit
             let app = NSApplication.shared
             app.setActivationPolicy(.regular)
             do {
-                let model = Model(ledger: try Ledger(path: Ledger.path()))
+                let path = try Ledger.path()
+                let pets = URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent(
+                    "Pets", isDirectory: true)
+                let model = Model(ledger: try Ledger(path: path), petFolder: pets)
                 let controller = Controller(model)
                 app.delegate = controller
                 withExtendedLifetime(controller) { app.run() }

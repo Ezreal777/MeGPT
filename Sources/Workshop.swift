@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct Workshop: View {
     @ObservedObject var model: Model
@@ -38,28 +39,29 @@ struct Workshop: View {
                         if forced != nil { Button("结束预览") { forced = nil }.buttonStyle(.plain).textStyle(12, .sea) }
                     }.padding(.leading, 25).padding(.bottom, 18)
                 }
-            HStack(spacing: 12) {
+            HStack(spacing: 10) {
                 ForEach(Pet.allCases) { pet in
-                    let chosen = model.pet == pet
+                    let chosen = model.skin == nil && model.pet == pet
                     Button {
                         model.opt.pet = pet.rawValue
                     } label: {
-                        HStack(spacing: 10) {
-                            pixel(Pose.portrait(pet)).frame(width: 72, height: 54)
+                        HStack(spacing: 6) {
+                            pixel(Pose.portrait(pet)).frame(width: 58, height: 43)
                             VStack(alignment: .leading, spacing: 5) {
                                 Text(pet.rawValue).textStyle(15, .paper, .bold)
-                                Text(pet.bio).textStyle(11)
+                                Text(pet.bio).textStyle(11).lineLimit(1).minimumScaleFactor(0.9)
                             }
                             Spacer(minLength: 0)
                             Image(systemName: chosen ? "checkmark.circle.fill" : "circle")
                                 .foregroundStyle(chosen ? Color.iris : Color.sub.opacity(0.4))
-                        }.padding(.horizontal, 15).frame(maxWidth: .infinity).frame(height: 76)
+                        }.padding(.horizontal, 10).frame(maxWidth: .infinity).frame(height: 76)
                             .surface(14, chosen ? Color(hex: 0x342b51) : .panel)
                             .overlay(
                                 RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(
                                     Color.iris.opacity(chosen ? 0.94 : 0), lineWidth: 1.5))
                     }.buttonStyle(.plain)
                 }
+                PackSlot(model: model)
             }
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 7) {
@@ -72,7 +74,8 @@ struct Workshop: View {
                                 model.opt.gear = gear.rawValue
                             } label: {
                                 VStack(spacing: 3) {
-                                    pixel(Pose.portrait(model.pet, gear: gear)).frame(width: 54, height: 40)
+                                    pixel(Pose.portrait(model.pet, gear: gear, skin: model.skin)).frame(
+                                        width: 54, height: 40)
                                     Text(gear.rawValue).textStyle(12, .paper, .bold)
                                     if locked {
                                         Label("Lv.\(gear.level)", systemImage: "lock.fill").textStyle(10)
@@ -146,5 +149,120 @@ struct Workshop: View {
             Spacer()
             Toggle("", isOn: binding).labelsHidden().toggleStyle(PixelSwitch()).fixedSize().accessibilityLabel(title)
         }.frame(maxHeight: .infinity)
+    }
+}
+
+private struct PackSlot: View {
+    @ObservedObject var model: Model
+    @State private var choosing = false
+
+    var body: some View {
+        Group {
+            if let featured = model.skin ?? model.library.pets.first {
+                Menu {
+                    ForEach(model.library.pets) { pet in
+                        Button {
+                            model.opt.pet = pet.key
+                        } label: {
+                            Label {
+                                Text(model.skin?.id == pet.id ? "✓ " + pet.name : pet.name)
+                            } icon: {
+                                Image(nsImage: pet.menuIcon)
+                            }
+                        }
+                    }
+                    Divider()
+                    Button("导入桌宠包…") { choosing = true }
+                    Menu("移除桌宠") {
+                        ForEach(model.library.pets) { pet in
+                            Button {
+                                remove(pet)
+                            } label: {
+                                Label {
+                                    Text(pet.name)
+                                } icon: {
+                                    Image(nsImage: pet.menuIcon)
+                                }
+                            }
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        pixel(Pose.portrait(featured.theme.base, skin: featured)).frame(width: 58, height: 43)
+                        VStack(alignment: .leading, spacing: 5) {
+                            Text(featured.name).textStyle(15, .paper, .bold).lineLimit(1).truncationMode(.tail)
+                            Text("自定义").textStyle(11, model.skin == nil ? .sub : .iris)
+                        }
+                        Spacer(minLength: 0)
+                        Image(systemName: "chevron.down").textStyle(11, .iris, .bold)
+                    }.padding(.horizontal, 10).frame(maxWidth: .infinity).frame(height: 76)
+                        .surface(14, model.skin == nil ? Color.panel : Color(hex: 0x342b51))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14).strokeBorder(
+                                model.skin == nil ? Color.clear : Color.iris, lineWidth: 1.5))
+                }.menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden).help("切换、导入或移除自定义桌宠")
+            } else {
+                Button {
+                    choosing = true
+                } label: {
+                    Label("导入桌宠包", systemImage: "plus").textStyle(13, .iris, .semibold)
+                        .frame(maxWidth: .infinity).frame(height: 76)
+                        .background(Color.iris.opacity(0.055), in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14)
+                                .strokeBorder(
+                                    Color.iris.opacity(0.45), style: StrokeStyle(lineWidth: 1, dash: [5, 4]))
+                        )
+                        .contentShape(Rectangle())
+                }.buttonStyle(.plain).help("选择本地 .megpet 文件")
+            }
+        }
+        .frame(width: 164, height: 76)
+        .fileImporter(
+            isPresented: $choosing,
+            allowedContentTypes: [
+                UTType(filenameExtension: "megpet") ?? UTType(exportedAs: "local.megpt.pixel.pet", conformingTo: .json)
+            ]
+        ) {
+            result in
+            do {
+                let url = try result.get()
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                let pet = try PetPack.read(url)
+                if let old = model.library.pets.first(where: { $0.id == pet.id }) {
+                    if old.data == pet.data {
+                        model.opt.pet = old.key
+                        return
+                    }
+                    guard confirm(old, "新包和已有桌宠的标识相同。替换后将使用新版本。", "替换") else { return }
+                }
+                try model.installPet(pet)
+            } catch {
+                if (error as? CocoaError)?.code != .userCancelled { showError("无法导入桌宠包", error) }
+            }
+        }
+    }
+
+    private func remove(_ pet: PetSkin) {
+        guard confirm(pet, "仅移除 MeGPT 中的副本，原始桌宠包会保留。", "移除") else { return }
+        do { try model.removePet(pet) } catch { showError("无法移除桌宠", error) }
+    }
+
+    private func confirm(_ pet: PetSkin, _ message: String, _ action: String) -> Bool {
+        let alert = NSAlert()
+        alert.icon = pet.menuIcon
+        alert.messageText = "\(action)「\(pet.name)」？"
+        alert.informativeText = message
+        alert.addButton(withTitle: "取消")
+        alert.addButton(withTitle: action).hasDestructiveAction = true
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+    private func showError(_ title: String, _ error: Error) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = error.localizedDescription
+        alert.addButton(withTitle: "好")
+        alert.runModal()
     }
 }

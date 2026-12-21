@@ -9,6 +9,7 @@ struct Pose {
     var gaze = 0
     var time = 0.0
     var delighted = false
+    var skin: PetSkin?
     var phase: Double {
         switch pet {
         case .robot: return 0.35
@@ -41,7 +42,7 @@ struct Pose {
         // Crouch before a hop so even the star and crown stay inside the canvas.
         let y = mood == .win ? Int(((1 - abs(sin(time * 5))) * 4).rounded()) : breath
         if mood == .burn { flames(p) }
-        if pet == .cat { tail(p) }
+        if skin == nil && pet == .cat { tail(p) }
         torso(p, y)
         p.cg.saveGState()
         let lean = mood == .think ? -1 : (mood == .track ? gaze / 2 : 0)
@@ -81,6 +82,7 @@ struct Pose {
         p.contour(14, 27 + y, 36, 17, edge, [8, 5, 3, 2, 1], [7, 4, 2, 1])
         p.contour(15, 28 + y, 34, 15, coat.shade, [7, 4, 2, 1], [5, 2])
         p.contour(18, 30 + y, 28, 11, coat.base, [3, 2, 1])
+        if skin != nil { return }
         switch pet {
         case .robot:
             p.contour(23, 33 + y, 18, 8, 0xfff3ff, [3, 1])
@@ -267,10 +269,10 @@ struct Pose {
         default: break
         }
     }
-    static func portrait(_ pet: Pet = .robot, gear: Accessory = .plain) -> CGImage {
+    static func portrait(_ pet: Pet = .robot, gear: Accessory = .plain, skin: PetSkin? = nil) -> CGImage {
         let p = Pixels(54, 40)
         p.cg.translateBy(x: -5, y: 0)
-        Pose(pet: pet, gear: gear, time: 1.25).head(p, offset: 0)
+        Pose(pet: pet, gear: gear, time: skin == nil ? 1.25 : 0, skin: skin).head(p, offset: 0)
         return p.image
     }
     static func icon() -> CGImage {

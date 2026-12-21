@@ -58,6 +58,7 @@ final class Model: ObservableObject {
     let listener = Listener()
     let demo: Bool
     let defaults: UserDefaults?
+    @Published private(set) var library: PetLibrary
     @Published var page = Page.dashboard
     @Published var opt: Options {
         didSet {
@@ -81,7 +82,17 @@ final class Model: ObservableObject {
     var badges: [Badge] {
         Badge.list(ledger.all, days: ledger.productiveDays, bestDay: ledger.bestDay, level: growth.level)
     }
-    var pet: Pet { Pet(rawValue: opt.pet) ?? .robot }
+    var skin: PetSkin? { library.pets.first { $0.key == opt.pet } }
+    var pet: Pet { Pet(rawValue: opt.pet) ?? skin?.theme.base ?? .robot }
+    var petName: String { skin?.name ?? pet.rawValue }
+    func installPet(_ pet: PetSkin) throws {
+        try library.install(pet)
+        opt.pet = pet.key
+    }
+    func removePet(_ pet: PetSkin) throws {
+        try library.remove(pet.id)
+        if opt.pet == pet.key { opt.pet = Pet.robot.rawValue }
+    }
     var gear: Accessory {
         let g = Accessory(rawValue: opt.gear) ?? .plain
         return g.level <= growth.level ? g : .plain
@@ -102,8 +113,9 @@ final class Model: ObservableObject {
         collecting ? "暂停统计" : (opt.paused && opt.intent ? "恢复统计" : (opt.intent && !allowed ? "前往授权" : "开启统计"))
     }
     var login: Bool { !demo && SMAppService.mainApp.status == .enabled }
-    init(ledger: Ledger, demo: Bool = false, defaults: UserDefaults? = .standard) {
+    init(ledger: Ledger, demo: Bool = false, defaults: UserDefaults? = .standard, petFolder: URL? = nil) {
         self.ledger = ledger
+        library = PetLibrary(folder: demo ? nil : petFolder)
         self.demo = demo
         self.defaults = demo ? nil : defaults
         if !demo, let data = defaults?.data(forKey: "options.v1"),

@@ -143,13 +143,17 @@ extension Pose {
     func head(_ p: Pixels, offset y: Int) {
         p.cg.saveGState()
         p.cg.translateBy(x: 0, y: CGFloat(y))
-        switch pet {
-        case .robot: botHead(p)
-        case .cat: kitten(p)
-        case .coder: programmer(p)
-        case .slime: jelly(p)
+        if let skin {
+            skin.draw(p, mood: mood, time: time, gaze: gaze, delighted: delighted)
+        } else {
+            switch pet {
+            case .robot: botHead(p)
+            case .cat: kitten(p)
+            case .coder: programmer(p)
+            case .slime: jelly(p)
+            }
+            face(p)
         }
-        face(p)
         accessory(p)
         p.cg.restoreGState()
     }

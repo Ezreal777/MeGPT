@@ -116,6 +116,7 @@ enum Check {
         }
         try bubbles()
         try persistence()
+        try petPacks()
         print("通过 \(count) 项逻辑、动画与存储检查")
     }
     static func persistence() throws {
@@ -350,7 +351,8 @@ struct Verification {
         win.deminiaturize(nil)
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         Check.that(!win.isMiniaturized, "取消最小化")
-        let dir = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("Previews")
+        let dir = URL(
+            fileURLWithPath: ProcessInfo.processInfo.environment["MEGPT_PREVIEW_DIR"] ?? "Previews", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         func waitForView() { RunLoop.current.run(until: Date().addingTimeInterval(0.34)) }
         func capture(_ view: NSView, _ name: String) throws {
@@ -378,6 +380,39 @@ struct Verification {
         model.opt.bubbles = .stacked
         try capture(pet.contentView!, "08-桌宠双行")
         model.page = .pets
+        let pack = try PetPack.read(Check.example)
+        try model.installPet(pack)
+        c.menuNeedsUpdate(menu)
+        let choices = menu.item(withTitle: "切换角色")!.submenu!
+        let customIndex = choices.indexOfItem(withTitle: pack.name)
+        Check.that(
+            customIndex >= 0 && choices.items.filter { $0.state == .on }.map(\.title) == [pack.name], "自定义项唯一选中")
+        choices.performActionForItem(at: 0)
+        Check.that(model.skin == nil && model.pet == .robot, "菜单切回内置桌宠")
+        choices.performActionForItem(at: customIndex)
+        Check.that(model.skin?.id == pack.id, "菜单切回桌宠包")
+        model.opt.bubbles = .split
+        try capture(win.contentView!, "18-自定义桌宠")
+        try capture(pet.contentView!, "19-糯米")
+        var manifest = try JSONSerialization.jsonObject(with: pack.data) as! [String: Any]
+        manifest["id"] = UUID().uuidString
+        let twin = try PetPack.decode(JSONSerialization.data(withJSONObject: manifest))
+        try model.installPet(twin)
+        c.menuNeedsUpdate(menu)
+        let variants = menu.item(withTitle: "切换角色")!.submenu!
+        let matching = variants.items.filter { $0.title == pack.name }
+        Check.that(matching.count == 2 && matching.allSatisfy { $0.image != nil }, "同名造型均显示头像")
+        Check.that(
+            matching.filter { $0.state == .on }.compactMap { $0.representedObject as? String } == [twin.key],
+            "同名造型只选中当前 ID")
+        if let index = variants.items.firstIndex(where: { $0.representedObject as? String == pack.key }) {
+            variants.performActionForItem(at: index)
+        }
+        Check.that(model.skin?.id == pack.id, "菜单按 ID 切换同名造型")
+        try model.removePet(twin)
+        try model.removePet(pack)
+        Check.that(model.skin == nil && model.pet == .robot && pet.isVisible, "移除桌宠包后悬浮窗正常")
+        model.opt.bubbles = .stacked
         model.opt.pet = Pet.cat.rawValue
         try capture(win.contentView!, "12-工坊双行")
         model.opt.size = SizeChoice.small.rawValue

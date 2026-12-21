@@ -46,7 +46,7 @@ struct GrowthCard: View {
                 }.buttonStyle(.plain)
             }
             HStack(spacing: 12) {
-                pixel(Pose.portrait(model.pet)).frame(width: 60, height: 45)
+                pixel(Pose.portrait(model.pet, skin: model.skin)).frame(width: 60, height: 45)
                 VStack(alignment: .leading, spacing: 5) {
                     Text("Lv.\(g.level)").mono(23, .heavy).foregroundStyle(Color.sun)
                     Text(g.title).textStyle(13, .paper, .semibold)

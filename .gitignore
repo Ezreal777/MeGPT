@@ -1,5 +1,6 @@
 .build/
 build/
+/LocalPets/
 DerivedData/
 .swiftpm/
 xcuserdata/

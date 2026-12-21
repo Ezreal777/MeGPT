@@ -158,14 +158,16 @@ struct LivePet: View {
     let layout: StageLayout
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: model.live || forced != nil || sample ? 1 / 24.0 : 0.25)) { context in
+        let interval = model.live || forced != nil || sample ? 1 / 24.0 : 1 / Double(max(4, model.skin?.fps ?? 4))
+        TimelineView(.periodic(from: .now, by: interval)) { context in
             let t = context.date.timeIntervalSince1970
             let info = feedback(t)
             let pose = Pose(
                 pet: model.pet, gear: model.gear, mood: sample ? .work : (forced ?? model.mood), hits: info.hits,
                 physical: sample || (forced == nil && model.opt.physical),
                 gaze: forced != nil ? Int(sin(t * 3) * 2) : model.gaze, time: t,
-                delighted: info.tokens > 0 && info.age < 0.26 && (forced ?? model.mood) == .work)
+                delighted: info.tokens > 0 && info.age < 0.26 && (forced ?? model.mood) == .work,
+                skin: model.skin)
             PetStage(pose: pose, feedback: info, layout: layout)
         }.frame(width: layout.size.width, height: layout.size.height)
     }

@@ -7,7 +7,7 @@ args=(-target "$(uname -m)-apple-macosx14.0" -module-cache-path "$PWD/build/cach
 app="$PWD/build/MeGPT.app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp Info.plist "$app/Contents/Info.plist"
-swiftc "${args[@]}" Sources/Domain.swift Sources/PixelArt.swift Sources/Avatar.swift Sources/Characters.swift Scripts/Icon.swift -o build/make-icon
+swiftc "${args[@]}" Sources/Domain.swift Sources/PixelArt.swift Sources/PetPack.swift Sources/Avatar.swift Sources/Characters.swift Scripts/Icon.swift -o build/make-icon
 build/make-icon build/MeGPT.iconset "$app/Contents/Resources/MeGPT.icns"
 swiftc "${args[@]}" -O -whole-module-optimization -framework Carbon Sources/*.swift -o build/MeGPT
 cp build/MeGPT "$app/Contents/MacOS/MeGPT"

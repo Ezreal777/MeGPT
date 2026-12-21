@@ -197,10 +197,12 @@ struct SceneCard: View {
         VStack(alignment: .leading, spacing: 11) {
             Text("桌宠工坊").textStyle(14, .iris, .bold)
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(model.pet.rawValue).textStyle(34, .paper, .heavy)
-                Text("Lv.\(model.growth.level)").mono(16).foregroundStyle(Color.sun)
-            }
-            Text(model.pet.bio + "  ·  " + model.gear.rawValue).textStyle(13, .sub)
+                Text(model.petName).textStyle(34, .paper, .heavy)
+                    .lineLimit(1).minimumScaleFactor(0.6)
+                Text("Lv.\(model.growth.level)").mono(16).foregroundStyle(Color.sun).fixedSize()
+                Spacer(minLength: 0)
+            }.frame(width: 390)
+            Text((model.skin == nil ? model.pet.bio : "自定义桌宠") + "  ·  " + model.gear.rawValue).textStyle(13, .sub)
             if sample {
                 Text("气泡预览 · " + (model.opt.bubbles ?? .split).rawValue).textStyle(13, .sea, .bold)
             } else if let forced {

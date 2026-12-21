@@ -214,7 +214,9 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         guard let mode = BarDisplay(rawValue: sender.title) else { return }
         model.opt.xpMode = mode
     }
-    @objc func pick(_ sender: NSMenuItem) { model.opt.pet = sender.title }
+    @objc func pick(_ sender: NSMenuItem) {
+        if let key = sender.representedObject as? String { model.opt.pet = key }
+    }
     @objc func settings() {
         model.page = .settings
         bringForward()
@@ -235,10 +237,17 @@ final class Controller: NSObject, NSApplicationDelegate, NSMenuDelegate {
         _ = add(model.action, #selector(toggle))
         menu.addItem(.separator())
         let characters = NSMenu()
-        for p in Pet.allCases {
-            let i = characters.addItem(withTitle: p.rawValue, action: #selector(pick), keyEquivalent: "")
+        func addCharacter(_ name: String, key: String, icon: NSImage? = nil) {
+            let i = characters.addItem(withTitle: name, action: #selector(pick), keyEquivalent: "")
             i.target = self
-            i.state = p == model.pet ? .on : .off
+            i.representedObject = key
+            i.image = icon
+            i.state = key == (model.skin?.key ?? model.pet.rawValue) ? .on : .off
+        }
+        for p in Pet.allCases { addCharacter(p.rawValue, key: p.rawValue) }
+        if !model.library.pets.isEmpty {
+            characters.addItem(.separator())
+            for p in model.library.pets { addCharacter(p.name, key: p.key, icon: p.menuIcon) }
         }
         let item = NSMenuItem(title: "切换角色", action: nil, keyEquivalent: "")
         item.submenu = characters
