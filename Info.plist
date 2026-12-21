@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>local.megpt.pixel</string>
+    <key>CFBundleName</key><string>MeGPT</string>
+    <key>CFBundleDisplayName</key><string>MeGPT</string>
+    <key>CFBundleExecutable</key><string>MeGPT</string>
+    <key>CFBundleDevelopmentRegion</key><string>zh_CN</string>
+    <key>CFBundleLocalizations</key><array><string>zh_CN</string></array>
+    <key>CFBundleIconFile</key><string>MeGPT</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>1.3.0</string>
+    <key>CFBundleVersion</key><string>4</string>
+    <key>LSMinimumSystemVersion</key><string>14.0</string>
+    <key>LSMultipleInstancesProhibited</key><true/>
+    <key>NSPrincipalClass</key><string>NSApplication</string>
+    <key>NSHighResolutionCapable</key><true/>
+    <key>NSInputMonitoringUsageDescription</key><string>经你开启后，MeGPT 仅统计按键、点击和位移数量，不获取输入文本。可随时停止。</string>
+</dict>
+</plist>
