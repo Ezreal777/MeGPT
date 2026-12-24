@@ -93,6 +93,11 @@ extension Check {
             mouseHands.presses.first(where: { $0.key == .mouseLeft })?.up == 0.05
                 && mouseHands.presses.first(where: { $0.key == .mouseRight })?.up == nil,
             "左键抬起不影响右键")
+        let rightFrame = Pose(
+            pet: sample.theme.base, mood: .work, hits: [Held(key: .mouseRight, down: 0)], time: 1, skin: sample
+        ).image()
+        let rightPixels = rightFrame.dataProvider!.data! as Data
+        that(rightPixels[50 * rightFrame.bytesPerRow + 52 * 4 + 3] == 0, "右键不会误绘制数字键盘")
 
         let fields = try JSONSerialization.jsonObject(with: sample.data) as! [String: Any]
         func changed(_ patch: [String: Any]) throws -> PetSkin {

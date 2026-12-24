@@ -220,7 +220,7 @@ struct Pose {
             p.rect(4, 35, 45, 4, darkInk)
             for code in PhysicalKey.functionCodes { p.rect(PhysicalKey.get(code).x, 36, 2, 2, cap) }
         }
-        if hits.contains(where: { $0.key.x >= 52 && $0.key.code != -1 }) {
+        if hits.contains(where: { $0.key.x >= 52 && !$0.key.isMouse }) {
             p.box(51, 38, 13, 17, darkInk)
             for code in PhysicalKey.numberPad.joined() {
                 let k = PhysicalKey.get(code)
