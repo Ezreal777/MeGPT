@@ -101,9 +101,15 @@ struct Badge: Identifiable {
 }
 
 enum Stroke { case character, boundary, delete, other }
+enum MouseButton: String {
+    case left = "左键"
+    case right = "右键"
+    case other = "其他键"
+}
 enum Activity {
     case key(Stroke)
     case click
+    case mouse(MouseButton)
     case move(Double)
     case scroll
 }
@@ -180,7 +186,7 @@ struct Engine {
         case .scroll:
             effect = .read
             until = t + 2.8
-        case .click:
+        case .click, .mouse(_):
             d.clicks = 1
             clearPending()
             effect = .track
@@ -226,7 +232,20 @@ struct Engine {
 
 struct PhysicalKey: Equatable {
     let code: Int, label: String, x: Int, y: Int, width: Int, left: Bool, kind: Stroke
-    static let mouse = PhysicalKey(code: -1, label: "鼠标", x: 55, y: 45, width: 7, left: false, kind: .other)
+    static let mouseLeft = PhysicalKey(code: -1, label: "左键", x: 54, y: 44, width: 3, left: false, kind: .other)
+    static let mouseRight = PhysicalKey(code: -2, label: "右键", x: 59, y: 44, width: 3, left: false, kind: .other)
+    static let mouseOther = PhysicalKey(code: -3, label: "其他键", x: 57, y: 44, width: 2, left: false, kind: .other)
+    // Kept as an alias for preview and third-party callers using the old single mouse key.
+    static let mouse = mouseLeft
+    var mouseButton: MouseButton? {
+        switch code {
+        case Self.mouseLeft.code: return .left
+        case Self.mouseRight.code: return .right
+        case Self.mouseOther.code: return .other
+        default: return nil
+        }
+    }
+    var isMouse: Bool { mouseButton != nil }
     static let functionCodes = [53, 122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111]
     static let numberPad = [[71, 81, 75, 67], [89, 91, 92, 78], [86, 87, 88, 69], [83, 84, 85, 76], [82, 95, 65]]
     static let layout: [Int: PhysicalKey] = {

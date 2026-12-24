@@ -48,6 +48,14 @@ final class Listener {
         return flags.intersection(modifiers).isEmpty ? key.kind : .other
     }
     static func acceptsKey(isRepeat: Bool, secure: Bool) -> Bool { !isRepeat && !secure }
+    static func mouseKey(for type: CGEventType) -> PhysicalKey? {
+        switch type {
+        case .leftMouseDown, .leftMouseUp: return .mouseLeft
+        case .rightMouseDown, .rightMouseUp: return .mouseRight
+        case .otherMouseDown, .otherMouseUp: return .mouseOther
+        default: return nil
+        }
+    }
     private func receive(_ type: CGEventType, _ event: CGEvent) {
         guard let m = model, m.collecting else { return }
         let t = Date().timeIntervalSince1970
@@ -80,8 +88,12 @@ final class Listener {
             }
             m.accept(.key(Self.stroke(key, event.flags)), at: t, press: key)
             if code == 57 { m.lift(code, at: t) }
-        case .leftMouseDown, .rightMouseDown, .otherMouseDown: m.accept(.click, at: t, press: .mouse)
-        case .leftMouseUp, .rightMouseUp, .otherMouseUp: m.lift(-1, at: t)
+        case .leftMouseDown, .rightMouseDown, .otherMouseDown:
+            if let key = Self.mouseKey(for: type), let button = key.mouseButton {
+                m.accept(.mouse(button), at: t, press: key)
+            }
+        case .leftMouseUp, .rightMouseUp, .otherMouseUp:
+            if let key = Self.mouseKey(for: type) { m.lift(key.code, at: t) }
         case .mouseMoved, .leftMouseDragged, .rightMouseDragged, .otherMouseDragged:
             let dx = Double(field(.mouseEventDeltaX))
             let dy = Double(field(.mouseEventDeltaY))

@@ -74,7 +74,7 @@ extension Check {
         that(
             rendered != Pose.portrait(sample.theme.base, gear: .crown, skin: sample).dataProvider!.data! as Data,
             "配件在图集上方")
-        let keys = [PhysicalKey.get(56), .get(40), .get(0), .get(49), .mouse]
+        let keys = [PhysicalKey.get(56), .get(40), .get(0), .get(49), .mouseLeft, .mouseRight]
         let cg = Pose(
             pet: sample.theme.base, mood: .work, hits: keys.map { Held(key: $0, down: 0) },
             time: 1, skin: sample
@@ -84,6 +84,15 @@ extension Check {
             let offset = key.y * cg.bytesPerRow + key.x * 4
             that(Int(pixels[offset]) == ((key.left ? mintInk : goldInk) >> 16), "桌宠包保留实体键鼠高亮")
         }
+        var mouseHands = Hands()
+        mouseHands.press(.mouseLeft, 0)
+        mouseHands.press(.mouseRight, 0.02)
+        that(mouseHands.presses.map(\.key.label) == ["左键", "右键"], "左右键同时保留独立按压")
+        mouseHands.release(PhysicalKey.mouseLeft.code, 0.05)
+        that(
+            mouseHands.presses.first(where: { $0.key == .mouseLeft })?.up == 0.05
+                && mouseHands.presses.first(where: { $0.key == .mouseRight })?.up == nil,
+            "左键抬起不影响右键")
 
         let fields = try JSONSerialization.jsonObject(with: sample.data) as! [String: Any]
         func changed(_ patch: [String: Any]) throws -> PetSkin {

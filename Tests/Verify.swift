@@ -33,6 +33,7 @@ enum Check {
         yes(play([k, del, b]).tokens == 0, "退空")
         yes(play([k, k, del, b]).tokens == 1, "剩余输入")
         yes(play([k, .click, b]).tokens == 0, "点击清空")
+        yes(play([k, .mouse(.right), b]).tokens == 0, "右键清空")
         yes(play([k, .move(7.5), b]).distance == 7.5, "移动")
         yes(Listener.stroke(.get(9), .maskCommand) == .other, "粘贴")
         yes(Listener.stroke(.get(123), []) == .other, "方向键")
@@ -40,6 +41,15 @@ enum Check {
         yes(
             !Listener.acceptsKey(isRepeat: true, secure: false) && !Listener.acceptsKey(isRepeat: false, secure: true),
             "忽略重复和安全输入")
+        yes(
+            Listener.mouseKey(for: .leftMouseDown) == .mouseLeft
+                && Listener.mouseKey(for: .rightMouseDown) == .mouseRight
+                && Listener.mouseKey(for: .otherMouseDown) == .mouseOther,
+            "区分鼠标左右键")
+        yes(
+            PhysicalKey.mouseLeft.label == "左键" && PhysicalKey.mouseRight.label == "右键"
+                && PhysicalKey.mouseLeft.x != PhysicalKey.mouseRight.x,
+            "左右键独立气泡和位置")
         yes(Listener.stroke(.get(49), []) == .boundary && PhysicalKey.get(36).kind == .boundary, "选词与回车")
         var e = Engine()
         _ = e.record(k, at: 0)

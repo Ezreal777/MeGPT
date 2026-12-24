@@ -210,6 +210,8 @@ struct Pose {
         p.contour(53, 41, 10, 14, 0x221e3a, [3, 1, 1], [3, 1])
         p.contour(54, 42, 8, 11, sub, [2, 1])
         p.contour(54, 42, 8, 9, cap, [3, 1])
+        p.rect(54, 43, 3, 2, cap)
+        p.rect(59, 43, 3, 2, cap)
         p.rect(55, 44, 1, 3, 0xfff6ef)
         p.rect(57, 42, 2, 6, sub)
         p.rect(57, 44, 2, 2, 0x93ffde)
